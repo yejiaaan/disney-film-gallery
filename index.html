@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Disney Film Gallery</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Pacifico&family=Poppins:wght@400;600&display=swap');
+
+  /* Reset */
+  * {
+    margin: 0; padding: 0; box-sizing: border-box;
+  }
+
+  body {
+    background: linear-gradient(135deg, #ffe6f8 0%, #fff0f5 100%);
+    font-family: 'Poppins', sans-serif;
+    color: #5a2747;
+    min-height: 100vh;
+    padding: 40px 20px 80px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  h1 {
+    font-family: 'Pacifico', cursive;
+    font-size: 3.8rem;
+    color: #d45c89;
+    margin-bottom: 16px;
+    user-select: none;
+    text-shadow: 1px 1px 4px #f9bbd3aa;
+  }
+
+  p.subtitle {
+    font-size: 1.2rem;
+    color: #a05173;
+    margin-bottom: 40px;
+    font-weight: 600;
+  }
+
+  /* Grid container for movies */
+  .movie-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 26px;
+    width: 100%;
+    max-width: 960px;
+  }
+
+  /* Movie card */
+  .movie-card {
+    background: #fff0f6;
+    border-radius: 22px;
+    box-shadow: 0 10px 25px rgba(212, 92, 137, 0.15);
+    cursor: pointer;
+    overflow: hidden;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .movie-card:hover {
+    transform: translateY(-10px);
+    box-shadow: 0 20px 60px rgba(212, 92, 137, 0.35);
+  }
+
+  /* Movie cover image */
+  .movie-cover {
+    width: 100%;
+    height: 320px;
+    object-fit: cover;
+    border-bottom: 3px solid #d45c89;
+  }
+
+  /* Movie title */
+  .movie-title {
+    font-family: 'Pacifico', cursive;
+    font-size: 1.9rem;
+    color: #d45c89;
+    padding: 16px 14px 20px;
+    text-align: center;
+  }
+
+  /* Modal overlay */
+  .modal-overlay {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    background: rgba(212, 92, 137, 0.75);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    padding: 24px;
+    z-index: 9999;
+    overflow-y: auto;
+  }
+
+  .modal-overlay.active {
+    display: flex;
+  }
+
+  /* Modal content */
+  .modal-content {
+    background: #fff0f6;
+    border-radius: 22px;
+    max-width: 650px;
+    width: 100%;
+    box-shadow: 0 14px 38px rgba(212, 92, 137, 0.45);
+    padding: 30px 30px 40px;
+    position: relative;
+    animation: slideDownFade 0.4s ease forwards;
+  }
+
+  @keyframes slideDownFade {
+    from { opacity: 0; transform: translateY(-40px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Close button */
+  .close-btn {
+    position: absolute;
+    top: 18px;
+    right: 20px;
+    background: #d45c89;
+    border: none;
+    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    color: white;
+    font-size: 1.5rem;
+    cursor: pointer;
+    box-shadow: 0 3px 8px rgba(212, 92, 137, 0.8);
+    transition: background 0.3s ease;
+  }
+  .close-btn:hover {
+    background: #a0385c;
+  }
+
+  /* Modal heading */
+  .modal-content h2 {
+    font-family: 'Pacifico', cursive;
+    font-size: 2.8rem;
+    margin-bottom: 12px;
+    color: #d45c89;
+    text-align: center;
+  }
+
+  /* Modal subtitle (creator) */
+  .modal-content h3 {
+    font-weight: 600;
+    font-size: 1.15rem;
+    color: #a05173;
+    margin-bottom: 20px;
+    text-align: center;
+    font-style: italic;
+  }
+
+  /* Modal paragraph */
+  .modal-content p {
+    font-size: 1.1rem;
+    line-height: 1.6;
+    color: #5a2747;
+    user-select: text;
+  }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .movie-cover {
+      height: 240px;
+    }
+    h1 {
+      font-size: 2.8rem;
+    }
+    .modal-content {
+      padding: 24px 20px 30px;
+    }
+    .modal-content h2 {
+      font-size: 2.2rem;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <h1>🌸 Disney Film Gallery 🌸</h1>
+  <p class="subtitle">Klik gambar film untuk melihat penjelasan dan pembuatnya</p>
+
+  <div class="movie-grid" id="movieGrid"></div>
+
+  <!-- Modal untuk info film -->
+  <div class="modal-overlay" id="modal" aria-hidden="true">
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="0">
+      <button class="close-btn" id="closeModal" aria-label="Tutup informasi film">&times;</button>
+      <h2 id="modalTitle">Judul Film</h2>
+      <h3 id="modalCreator">Pembuat Disney</h3>
+      <p id="modalDescription">Deskripsi film lengkap muncul di sini saat gambar diklik.</p>
+    </div>
+  </div>
+
+<script>
+  const films = [
+    {
+      id: 'beauty',
+      title: 'Beauty and the Beast',
+      cover: 'beautyandthebeast.jpg',
+      creator: 'Walt Disney Pictures',
+      description: `Beauty and the Beast adalah film animasi Disney tahun 1991 yang mengisahkan kisah cinta antara Belle, seorang wanita cerdas dan berani, dan Beast, pangeran yang dikutuk menjadi makhluk mengerikan. Film ini terkenal dengan lagu-lagunya yang ikonik dan pesan tentang cinta sejati yang melampaui penampilan luar.`,
+    },
+    {
+      id: 'sleeping',
+      title: 'Sleeping Beauty',
+      cover: 'sleeping beauty.jpg',
+      creator: 'Walt Disney Productions',
+      description: `Sleeping Beauty adalah film animasi klasik Disney yang dirilis pada tahun 1959. Ceritanya mengikuti putri Aurora yang dikutuk oleh penyihir jahat Maleficent, dan hanya cinta sejati yang bisa membebaskannya. Film ini terkenal dengan gaya seni yang menakjubkan dan musiknya yang abadi.`,
+    },
+    {
+      id: 'frozen',
+      title: 'Frozen',
+      cover: 'frozen.jpg',
+      creator: 'Walt Disney Animation Studios',
+      description: `Frozen (2013) adalah salah satu film animasi Disney paling populer, mengisahkan dua saudari Elsa dan Anna, dengan tema kekeluargaan, keberanian, dan cinta. Lagu "Let It Go" menjadi fenomena global, dan film ini memenangi banyak penghargaan.`,
+    },
+    {
+      id: 'moana',
+      title: 'Moana',
+      cover: 'moana.jpg',
+      creator: 'Walt Disney Animation Studios',
+      description: `Moana (2016) bercerita tentang seorang gadis petualang yang berani bernama Moana, yang memulai perjalanan untuk menyelamatkan pulau dan bangsanya dengan bantuan dewa Maui. Film ini memadukan budaya Polinesia dengan musik yang meriah dan visual yang memukau.`,
+    },
+    {
+      id: 'rapunzel',
+      title: 'Tangled (Rapunzel)',
+      cover: 'rapunzel.jpg',
+      creator: 'Walt Disney Animation Studios',
+      description: `Tangled (2010) adalah kisah modern tentang Rapunzel, putri dengan rambut ajaib yang ingin menjelajahi dunia luar. Film ini penuh dengan humor, musik yang menyenangkan, dan kisah cinta yang manis.`,
+    },
+    {
+      id: 'mulan',
+      title: 'Mulan',
+      cover: 'mulan.jpg',
+      creator: 'Walt Disney Animation Studios',
+      description: `Mulan (1998) mengisahkan seorang gadis pemberani dari China yang menyamar menjadi prajurit untuk menyelamatkan keluarganya dan negaranya. Film ini menonjolkan tema keberanian, kehormatan, dan cinta keluarga.`,
+    },
+    {
+      id: 'aladdin',
+      title: 'Aladdin',
+      cover: 'aladdin.jpg',
+      creator: 'Walt Disney Pictures',
+      description: `Aladdin (1992) bercerita tentang seorang pemuda jalanan yang menemukan lampu ajaib dan jin yang memberinya kesempatan untuk mendapatkan cinta putri Jasmine. Film ini dikenal dengan musik ceria dan karakter Genie yang ikonik.`,
+    },
+    {
+      id: 'cinderella',
+      title: 'Cinderella',
+      cover: 'cinderella.jpg',
+      creator: 'Walt Disney Productions',
+      description: `Cinderella (1950) adalah dongeng klasik tentang gadis baik hati yang mendapatkan kesempatan untuk pergi ke pesta dansa dengan bantuan peri. Film ini mengajarkan tentang harapan dan kebaikan hati.`,
+    }
+  ];
+
+  const movieGrid = document.getElementById('movieGrid');
+  const modal = document.getElementById('modal');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalCreator = document.getElementById('modalCreator');
+  const modalDescription = document.getElementById('modalDescription');
+  const closeModalBtn = document.getElementById('closeModal');
+
+  // Render film
+  films.forEach(film => {
+    const card = document.createElement('div');
+    card.classList.add('movie-card');
+    card.setAttribute('tabindex', '0');
+    card.setAttribute('aria-label', `Film ${film.title}, klik untuk info lebih lanjut`);
+
+    card.innerHTML = `
+      <img src="${film.cover}" alt="Poster film ${film.title}" class="movie-cover" loading="lazy" />
+      <h3 class="movie-title">${film.title}</h3>
+    `;
+
+    // Klik untuk buka modal
+    card.addEventListener('click', () => openModal(film));
+    // Keyboard Enter/Space untuk buka modal
+    card.addEventListener('keydown', (e) => {
+      if(e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openModal(film);
+      }
+    });
+
+    movieGrid.appendChild(card);
+  });
+
+  // Fungsi buka modal dan isi konten
+  function openModal(film) {
+    modalTitle.textContent = film.title;
+    modalCreator.textContent = `Pembuat: ${film.creator}`;
+    modalDescription.textContent = film.description;
+    modal.classList.add('active');
+    modal.setAttribute('aria-hidden', 'false');
+    modal.querySelector('.modal-content').focus();
+  }
+
+  // Tutup modal
+  closeModalBtn.addEventListener('click', closeModal);
+  modal.addEventListener('click', (e) => {
+    if(e.target === modal) closeModal();
+  });
+  // Tombol Esc juga bisa tutup modal
+  window.addEventListener('keydown', e => {
+    if(e.key === 'Escape' && modal.classList.contains('active')) closeModal();
+  });
+
+  function closeModal() {
+    modal.classList.remove('active');
+    modal.setAttribute('aria-hidden', 'true');
+  }
+</script>
+
+</body>
+</html>
